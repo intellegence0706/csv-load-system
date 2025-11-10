@@ -178,6 +178,7 @@ function findTimeTextInData(data?: JsonMap): string {
     for (const v of Object.values(data)) {
         if (typeof v !== "string") continue;
         const t = normalizeTimeString(v);
+
         const both = t.match(/(\d+)分(\d+)秒/);
         if (both) {
             const mm = parseInt(both[1], 10);
@@ -457,6 +458,27 @@ export default function CustomerDetail() {
                 setPrevCareTotalFromBlob(prevCareFromBlob || 0);
                 setPrevOneColorTotalFromBlob(prevOneFromBlob || 0);
                 setPrevTimeTotalFromBlob(prevTimeFromBlob || 0);
+
+                // Set current time display from assessment data
+                if (assessment?.total_time_minutes !== undefined && assessment?.total_time_seconds !== undefined) {
+                    setCurrTimeRaw(`${assessment.total_time_minutes}分${assessment.total_time_seconds}秒`);
+                }
+
+                // Set current blob values for display
+                setCurTotalFromBlob(assessment?.total_score || 0);
+                setCurCareFromBlob(assessment?.care_score || 0);
+                setCurOneColorFromBlob(assessment?.one_color_score || 0);
+                setCurTimeFromBlob(assessment?.time_score || 0);
+
+                // Ensure seconds are padded correctly in assessment data
+                if (assessment && typeof assessment.total_time_seconds === 'string' && assessment.total_time_seconds.length === 1) {
+                    assessment.total_time_seconds = assessment.total_time_seconds.padStart(2, '0');
+                }
+
+                // Update currTimeRaw with padded seconds
+                if (assessment?.total_time_minutes !== undefined && assessment?.total_time_seconds !== undefined) {
+                    setCurrTimeRaw(`${assessment.total_time_minutes}分${assessment.total_time_seconds}秒`);
+                }
                 const prevRatingTotalFromBlob = String((scorePrevBlob?.data as any)?.["総合評価"] || "");
                 const prevRatingCareFromBlob = String((scorePrevBlob?.data as any)?.["ケア評価"] || "");
                 const prevRatingOneFromBlob = String((scorePrevBlob?.data as any)?.["ワンカラー評価"] || "");
@@ -781,14 +803,6 @@ export default function CustomerDetail() {
                 setTimeComparison(sectionData?.time_lapse_comparison || {});
                 setTimeRadarChart(sectionData?.time_radar_chart || {});
 
-                // Debug: log the final state
-                console.log("Final state - careScores:", scoresByCategory?.care);
-                console.log("Final state - oneColorScores:", scoresByCategory?.one_color);
-                console.log("Final state - timeScores:", scoresByCategory?.time);
-                console.log("Final state - prevCareScores:", prevCareScores);
-                console.log("Final state - flatScores:", flatScores);
-                console.log("Final state - flatPrevScores:", flatPrevScores);
-                console.log("Final state - sectionData:", sectionData);
             } catch (e: any) {
                 toast({
                     variant: "destructive",
@@ -904,7 +918,7 @@ export default function CustomerDetail() {
         let seconds = 0;
         if (prevTimeRaw) seconds = parseFlexibleTimeToSeconds(prevTimeRaw);
         if (seconds === 0) {
-            seconds = ((prevAssessment?.total_time_minutes ?? 0) * 60) + (prevAssessment?.total_time_seconds ?? 0);
+            seconds = ((num(prevAssessment?.total_time_minutes) ?? 0) * 60) + (num(prevAssessment?.total_time_seconds) ?? 0);
         }
         return formatTime(seconds);
     }, [prevTimeRaw, prevAssessment]);
@@ -914,37 +928,43 @@ export default function CustomerDetail() {
         let seconds = 0;
         if (currTimeRaw) seconds = parseFlexibleTimeToSeconds(currTimeRaw);
         if (seconds === 0) {
-            seconds = ((assessment?.total_time_minutes ?? 0) * 60) + (assessment?.total_time_seconds ?? 0);
+            seconds = ((num(assessment?.total_time_minutes) ?? 0) * 60) + (num(assessment?.total_time_seconds) ?? 0);
         }
         return formatTime(seconds);
     }, [currTimeRaw, assessment]);
 
     // Force showing 秒 even if CSV provided minutes-only strings
     const prevTimeDisplay = useMemo(() => {
+        let mins = 0;
+        let secs = 0;
         if (prevTimeRaw) {
             const t = normalizeTimeString(prevTimeRaw);
             const m = t.match(/(\d+)分/);
             const s = t.match(/(\d+)秒/);
-            if (m && !s) {
-                const mm = parseInt(m[1], 10);
-                return `${mm}分00秒`;
-            }
+            mins = m ? parseInt(m[1], 10) : 0;
+            secs = s ? parseInt(s[1], 10) : 0;
+        } else if (prevAssessment) {
+            mins = num(prevAssessment.total_time_minutes) ?? 0;
+            secs = num(prevAssessment.total_time_seconds) ?? 0;
         }
-        return prevTimeText;
-    }, [prevTimeRaw, prevTimeText]);
+        return `${mins}分${String(secs).padStart(2, '0')}秒`;
+    }, [prevTimeRaw, prevAssessment]);
 
     const currTimeDisplay = useMemo(() => {
+        let mins = 0;
+        let secs = 0;
         if (currTimeRaw) {
             const t = normalizeTimeString(currTimeRaw);
             const m = t.match(/(\d+)分/);
             const s = t.match(/(\d+)秒/);
-            if (m && !s) {
-                const mm = parseInt(m[1], 10);
-                return `${mm}分00秒`;
-            }
+            mins = m ? parseInt(m[1], 10) : 0;
+            secs = s ? parseInt(s[1], 10) : 0;
+        } else if (assessment) {
+            mins = num(assessment.total_time_minutes) ?? 0;
+            secs = num(assessment.total_time_seconds) ?? 0;
         }
-        return currTimeText;
-    }, [currTimeRaw, currTimeText]);
+        return `${mins}分${String(secs).padStart(2, '0')}秒`;
+    }, [currTimeRaw, assessment]);
 
     // Create structured data for display matching the expected format
     const structuredData = useMemo(() => {

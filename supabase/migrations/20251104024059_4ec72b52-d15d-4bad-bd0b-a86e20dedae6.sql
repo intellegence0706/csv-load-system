@@ -299,12 +299,12 @@ BEGIN
   SELECT
     '総合' as name,
     COALESCE(
-      (SELECT jsonb_extract_path_text(current.data, '総合')::integer
+      (SELECT jsonb_extract_path_text(current.data, '総合 スコア')::integer
        FROM radar_current current),
       0
     ) as current_score,
     COALESCE(
-      (SELECT jsonb_extract_path_text(average.data, '総合')::integer
+      (SELECT jsonb_extract_path_text(average.data, '総合 スコア')::integer
        FROM radar_average average),
       0
     ) as average_score
@@ -314,12 +314,12 @@ BEGIN
   SELECT
     'ケア' as name,
     COALESCE(
-      (SELECT jsonb_extract_path_text(current.data, 'ケア')::integer
+      (SELECT jsonb_extract_path_text(current.data, 'ケア スコア')::integer
        FROM radar_current current),
       0
     ) as current_score,
     COALESCE(
-      (SELECT jsonb_extract_path_text(average.data, 'ケア')::integer
+      (SELECT jsonb_extract_path_text(average.data, 'ケア スコア')::integer
        FROM radar_average average),
       0
     ) as average_score
@@ -329,12 +329,12 @@ BEGIN
   SELECT
     'ワンカラー' as name,
     COALESCE(
-      (SELECT jsonb_extract_path_text(current.data, 'ワンカラー')::integer
+      (SELECT jsonb_extract_path_text(current.data, 'ワンカラー スコア')::integer
        FROM radar_current current),
       0
     ) as current_score,
     COALESCE(
-      (SELECT jsonb_extract_path_text(average.data, 'ワンカラー')::integer
+      (SELECT jsonb_extract_path_text(average.data, 'ワンカラー スコア')::integer
        FROM radar_average average),
       0
     ) as average_score
@@ -344,12 +344,12 @@ BEGIN
   SELECT
     'タイム' as name,
     COALESCE(
-      (SELECT jsonb_extract_path_text(current.data, 'タイム')::integer
+      (SELECT jsonb_extract_path_text(current.data, 'タイム スコア')::integer
        FROM radar_current current),
       0
     ) as current_score,
     COALESCE(
-      (SELECT jsonb_extract_path_text(average.data, 'タイム')::integer
+      (SELECT jsonb_extract_path_text(average.data, 'タイム スコア')::integer
        FROM radar_average average),
       0
     ) as average_score;

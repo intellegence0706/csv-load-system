@@ -101,7 +101,7 @@ const ImportCSV: React.FC = () => {
     const setSmart = (obj: Record<string, string>, key: string, val: string) => {
         const existing = obj[key];
         if (existing) {
-            if (key.includes("総合計タイム") || (looksLikeTimeToken(existing) && looksLikeTimeToken(val))) {
+            if (key.includes("総合計タイム") || looksLikeTimeToken(key)) {
                 const merged = combineTimeTokens(existing, val);
                 if (merged) {
                     obj["総合計タイム"] = merged;
@@ -563,22 +563,26 @@ const ImportCSV: React.FC = () => {
                 if (resolvedMinutes === 0 && derivedMinutes > 0) resolvedMinutes = derivedMinutes;
             }
 
+            const careDetails = Object.entries(structured).find(([k]) => k.includes("ケア"))?.[1] || {};
+            const oneColorDetails = Object.entries(structured).find(([k]) => k.includes("ワンカラー"))?.[1] || {};
+            const timeDetails = Object.entries(structured).find(([k]) => k.includes("タイム"))?.[1] || {};
+
             const assessmentData = {
                 customer_id: customerId,
                 assessment_date: toISODate(mergedCustomerInfo["採点日"] || raw.assessment_date),
-                care_score: toInt(currentGroup["ケア スコア"]),
-                care_rating: currentGroup["ケア評価"] ?? "",
-                one_color_score: toInt(currentGroup["ワンカラー スコア"]),
-                one_color_rating: currentGroup["ワンカラー評価"] ?? "",
-                time_score: toInt(currentGroup["タイム スコア"]),
-                time_rating: currentGroup["タイム評価"] ?? "",
-                total_score: toInt(currentGroup["総合 スコア"]),
-                total_rating: currentGroup["総合評価"] ?? "",
+                care_score: toInt(currentGroup["ケア スコア"] || currentGroup["ケアスコア"] || currentGroup["ケア"]),
+                care_rating: currentGroup["ケア評価"] || currentGroup["ケア 評価"] || currentGroup["ケアランク"] || "",
+                one_color_score: toInt(currentGroup["ワンカラー スコア"] || currentGroup["ワンカラースコア"] || currentGroup["ワンカラー"]),
+                one_color_rating: currentGroup["ワンカラー評価"] || currentGroup["ワンカラー 評価"] || currentGroup["ワンカラーランク"] || "",
+                time_score: toInt(currentGroup["タイム スコア"] || currentGroup["タイムスコア"] || currentGroup["タイム"]),
+                time_rating: currentGroup["タイム評価"] || currentGroup["タイム 評価"] || currentGroup["タイムランク"] || "",
+                total_score: toInt(currentGroup["総合 スコア"] || currentGroup["総合スコア"] || currentGroup["総合"]),
+                total_rating: currentGroup["総合評価"] || currentGroup["総合 評価"] || currentGroup["総合ランク"] || "",
                 total_time_minutes: resolvedMinutes,
-                total_time_seconds: resolvedSeconds,
-                care_details: structured["ケア"] ?? {},
-                one_color_details: structured["ワンカラー"] ?? {},
-                time_details: structured["タイム"] ?? {},
+                total_time_seconds: String(resolvedSeconds).padStart(2, "0"),
+                care_details: careDetails,
+                one_color_details: oneColorDetails,
+                time_details: timeDetails,
                 is_current: true,
                 source: "csv_import",
             };
@@ -1090,7 +1094,7 @@ const ImportCSV: React.FC = () => {
             });
             if (parsed.errors?.length) {
                 const first = parsed.errors[0];
-                throw new Error(`CSV parse error at row \${first.row}: \${first.message}`);
+                throw new Error(`CSV parse error at row ${first.row}: ${first.message}`);
             }
 
             const rows = (parsed.data || []).map((r) => (Array.isArray(r) ? r : []));
@@ -1149,7 +1153,7 @@ const ImportCSV: React.FC = () => {
                     const v = normalize((headerLayers[h] && headerLayers[h][col]) || "");
                     if (v) return v;
                 }
-                return finalHeader[col] || `col_\${col + 1}`;
+                return finalHeader[col] || `col_${col + 1}`;
             };
 
             const rangeForRow = (data: string[]) => (start: string, end: string) => {
@@ -1289,7 +1293,7 @@ const ImportCSV: React.FC = () => {
                 return out;
             };
 
-            const buildTimeText = (mm: number, ss: number) => `\${mm}分\${String(ss).padStart(2, "0")}秒`;
+            const buildTimeText = (mm: number, ss: number) => `${mm}分${String(ss).padStart(2, "0")}秒`;
 
             const rowsToProcess = dataRows.slice(0, 500);
             let processed = 0;
@@ -1381,22 +1385,26 @@ const ImportCSV: React.FC = () => {
                 }
 
                 // Build assessment
+                const careDetails = Object.entries(structured).find(([k]) => k.includes("ケア"))?.[1] || {};
+                const oneColorDetails = Object.entries(structured).find(([k]) => k.includes("ワンカラー"))?.[1] || {};
+                const timeDetails = Object.entries(structured).find(([k]) => k.includes("タイム"))?.[1] || {};
+
                 const assessmentData = {
                     customer_id: customerId,
                     assessment_date: toISODate(rawCustomer.assessment_date),
-                    care_score: toInt(currentGroup["ケア スコア"]),
-                    care_rating: currentGroup["ケア評価"] ?? "",
-                    one_color_score: toInt(currentGroup["ワンカラー スコア"]),
-                    one_color_rating: currentGroup["ワンカラー評価"] ?? "",
-                    time_score: toInt(currentGroup["タイム スコア"]),
-                    time_rating: currentGroup["タイム評価"] ?? "",
-                    total_score: toInt(currentGroup["総合 スコア"]),
-                    total_rating: currentGroup["総合評価"] ?? "",
+                    care_score: toInt(currentGroup["ケア スコア"] || currentGroup["ケアスコア"] || currentGroup["ケア"]),
+                    care_rating: currentGroup["ケア評価"] || currentGroup["ケア 評価"] || currentGroup["ケアランク"] || "",
+                    one_color_score: toInt(currentGroup["ワンカラー スコア"] || currentGroup["ワンカラースコア"] || currentGroup["ワンカラー"]),
+                    one_color_rating: currentGroup["ワンカラー評価"] || currentGroup["ワンカラー 評価"] || currentGroup["ワンカラーランク"] || "",
+                    time_score: toInt(currentGroup["タイム スコア"] || currentGroup["タイムスコア"] || currentGroup["タイム"]),
+                    time_rating: currentGroup["タイム評価"] || currentGroup["タイム 評価"] || currentGroup["タイムランク"] || "",
+                    total_score: toInt(currentGroup["総合 スコア"] || currentGroup["総合スコア"] || currentGroup["総合"]),
+                    total_rating: currentGroup["総合評価"] || currentGroup["総合 評価"] || currentGroup["総合ランク"] || "",
                     total_time_minutes: curMM,
-                    total_time_seconds: curSS,
-                    care_details: structured["ケア"] ?? {},
-                    one_color_details: structured["ワンカラー"] ?? {},
-                    time_details: structured["タイム"] ?? {},
+                    total_time_seconds: String(curSS).padStart(2, "0"),
+                    care_details: careDetails,
+                    one_color_details: oneColorDetails,
+                    time_details: timeDetails,
                     is_current: true,
                     source: "csv_import",
                 };
@@ -1552,7 +1560,7 @@ const ImportCSV: React.FC = () => {
                             customer_id: customerId, assessment_id: assessmentId, section,
                             subtype, data, source: "csv_import",
                         });
-                        if (error) console.warn(`\${section} \${subtype} insert warn:`, error);
+                        if (error) console.warn(`${section} ${subtype} insert warn:`, error);
                     }
                 };
 
@@ -1604,7 +1612,7 @@ const ImportCSV: React.FC = () => {
             setCompleted(true);
             toast({
                 title: "インポート完了",
-                description: `\${processed} 件のデータを登録しました。`,
+                description: `${processed} 件のデータを登録しました。`,
             });
 
             setTimeout(() => navigate("/customers"), 900);
@@ -1624,7 +1632,11 @@ const ImportCSV: React.FC = () => {
         <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
             <Sidebar />
             <div className="flex-1 p-4 sm:p-8 lg:p-10">
-                <Button variant="ghost" onClick={() => navigate("/customers")} className="mb-4 sm:mb-6">
+                <Button
+                    variant="ghost"
+                    onClick={() => navigate("/customers")}
+                    className="mb-4 sm:mb-6"
+                >
                     <ArrowLeft className="w-4 h-4 mr-2" />
                     戻る
                 </Button>
@@ -1635,10 +1647,13 @@ const ImportCSV: React.FC = () => {
                             <FileUp className="w-5 h-5 sm:w-6 sm:h-6 text-secondary" />
                             CSVファイルのインポート
                         </CardTitle>
-                        <CardDescription>顧客データと評価データを含むCSVファイルを選択してください。</CardDescription>
+                        <CardDescription>
+                            顧客データと評価データを含むCSVファイルを選択してください。
+                        </CardDescription>
                     </CardHeader>
 
                     <CardContent className="space-y-6">
+                        {/* File Input */}
                         <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-6 sm:p-10 bg-white hover:border-secondary transition">
                             <Input
                                 type="file"
@@ -1654,8 +1669,13 @@ const ImportCSV: React.FC = () => {
                             )}
                         </div>
 
+                        {/* Preview Section */}
                         {preview.length > 0 && (
-                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-gray-50 p-4 rounded-lg border">
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                className="bg-gray-50 p-4 rounded-lg border"
+                            >
                                 <p className="font-semibold mb-2 text-sm">プレビュー (上位5件)</p>
                                 <div className="overflow-auto">
                                     <table className="w-full border text-xs">
@@ -1668,8 +1688,12 @@ const ImportCSV: React.FC = () => {
                                         <tbody>
                                             {preview.map((r, i) => (
                                                 <tr key={i} className="align-top">
-                                                    <td className="border p-1 whitespace-pre-wrap break-words">{r.key}</td>
-                                                    <td className="border p-1 whitespace-pre-wrap break-words">{r.value}</td>
+                                                    <td className="border p-1 whitespace-pre-wrap break-words">
+                                                        {r.key}
+                                                    </td>
+                                                    <td className="border p-1 whitespace-pre-wrap break-words">
+                                                        {r.value}
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -1678,6 +1702,7 @@ const ImportCSV: React.FC = () => {
                             </motion.div>
                         )}
 
+                        {/* Upload Progress */}
                         {uploading && (
                             <div>
                                 <Progress value={progress} className="w-full" />
@@ -1687,6 +1712,7 @@ const ImportCSV: React.FC = () => {
                             </div>
                         )}
 
+                        {/* Completion or Button */}
                         {completed ? (
                             <div className="flex flex-col items-center justify-center space-y-2 text-green-600">
                                 <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
@@ -1719,3 +1745,4 @@ const ImportCSV: React.FC = () => {
 };
 
 export default ImportCSV;
+
